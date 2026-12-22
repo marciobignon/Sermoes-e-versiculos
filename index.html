@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meus Sermões e Versículos</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: rgba(255, 255, 255, 0.12);
+      --danger: #f87171;
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .is-hidden { display: none !important; }
+
+    /* Tela de Login */
+    .auth-backdrop {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: var(--bg);
+      z-index: 9999;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 380px;
+      padding: 24px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .auth-card h2 { margin: 0; font-size: 1.35rem; }
+    .auth-sub { margin: 0 0 6px; color: var(--muted); font-size: 0.9rem; }
+    .auth-card label { font-size: 0.9rem; color: var(--muted); }
+
+    input, select, textarea, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    input, select, textarea {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text);
+    }
+
+    select option { background: var(--card); color: var(--text); }
+
+    button {
+      border: 0;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.08); }
+
+    .auth-erro {
+      color: var(--danger);
+      font-size: 0.9rem;
+      min-height: 18px;
+    }
+
+    /* App principal */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    header h1 { margin: 0; font-size: 1.35rem; }
+    .btn-logout { width: auto; padding: 8px 14px; font-size: 0.9rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--ok);
+      min-height: 20px;
+    }
+
+    .item {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .item small { color: var(--muted); }
+    .item p { margin: 6px 0 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <!-- Overlay de Login -->
+  <div id="login-gate" class="auth-backdrop">
+    <form id="login-form" class="auth-card" autocomplete="on">
+      <h2>Acesso aos Sermões</h2>
+      <p class="auth-sub">Entre com seu usuário e senha para gerenciar e ditar.</p>
+
+      <label for="login-usuario">Usuário</label>
+      <input id="login-usuario" name="username" type="text" required placeholder="marcio">
+
+      <label for="login-senha">Senha</label>
+      <input id="login-senha" name="password" type="password" required placeholder="••••••••">
+
+      <button type="submit">Entrar</button>
+      <div id="login-erro" class="auth-erro" role="alert"></div>
+    </form>
+  </div>
+
+  <!-- Conteúdo Principal -->
+  <main id="app-sermoes" class="container is-hidden">
+    <header>
+      <h1>Meus Sermões e Versículos</h1>
+      <button type="button" class="btn-secondary btn-logout" onclick="sairDoLogin()">Sair</button>
+    </header>
+
+    <section class="card">
+      <label for="token">Token do GitHub (salvo só neste celular)</label>
+      <div class="row">
+        <input type="password" id="token" placeholder="Cole seu github_pat_...">
+        <button type="button" style="width: auto; white-space: nowrap;" onclick="salvarToken()">Salvar Token</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <select id="tipo">
+        <option value="Versículo">Versículo</option>
+        <option value="Sermão">Sermão</option>
+      </select>
+
+      <textarea id="texto" rows="4" placeholder="Toque em Ditar ou escreva aqui..."></textarea>
+
+      <div class="row">
+        <button type="button" class="btn-secondary" onclick="ditar()">🎤 Ditar por Voz</button>
+        <button type="button" onclick="salvarNoGitHub()">💾 Salvar no GitHub</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin: 0; font-size: 1.1rem;">Salvos recentemente</h2>
+      <div id="lista"></div>
+    </section>
+  </main>
+
+  <script src="./login.js"></script>
+  <script>
+    const USUARIO = "SEU_USUARIO";
+    const REPO = "SEU_REPOSITORIO";
+    const ARQUIVO = "dados.json";
+
+    const gate = document.getElementById("login-gate");
+    const appRoot = document.getElementById("app-sermoes");
+
+    function aplicarEstadoAuth() {
+      const sessao = obterSessao();
+      if (sessao) {
+        gate.classList.add("is-hidden");
+        appRoot.classList.remove("is-hidden");
+        carregarLista();
+      } else {
+        gate.classList.remove("is-hidden");
+        appRoot.classList.add("is-hidden");
+      }
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const erroEl = document.getElementById("login-erro");
+      erroEl.textContent = "";
+      try {
+        const u = document.getElementById("login-usuario").value;
+        const s = document.getElementById("login-senha").value;
+        const ok = await validarLogin(u, s);
+        if (!ok) {
+          erroEl.textContent = "Usuário ou senha inválidos.";
+          return;
+        }
+        aplicarEstadoAuth();
+      } catch {
+        erroEl.textContent = "Falha ao ler auth.json. Confira o deploy no Netlify.";
+      }
+    });
+
+    document.getElementById("token").value = localStorage.getItem("gh_token") || "";
+
+    function salvarToken() {
+      const t = document.getElementById("token").value.trim();
+      localStorage.setItem("gh_token", t);
+      document.getElementById("status").innerText = "Token salvo na memória deste celular.";
+    }
+
+    function ditar() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Seu navegador não suporta ditado direto. Use o Chrome no Android ou o microfone do teclado.");
+        return;
+      }
+      const rec = new SpeechRecognition();
+      rec.lang = "pt-BR";
+      rec.start();
+      document.getElementById("status").innerText = "Ouvindo...";
+
+      rec.onresult = (e) => {
+        const fala = e.results[0][0].transcript;
+        const campo = document.getElementById("texto");
+        campo.value = (campo.value ? campo.value + " " : "") + fala;
+        document.getElementById("status").innerText = "Texto capturado!";
+      };
+      rec.onerror = () => {
+        document.getElementById("status").innerText = "Erro ao capturar áudio.";
+      };
+    }
+
+    async function carregarLista() {
+      try {
+        const res = await fetch(`./${ARQUIVO}?v=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return [];
+        const dados = await res.json();
+        const div = document.getElementById("lista");
+        if (!dados.length) {
+          div.innerHTML = `<p style="color: var(--muted); margin: 8px 0 0;">Nenhum item salvo ainda.</p>`;
+          return dados;
+        }
+        div.innerHTML = dados.slice().reverse().map(i =>
+          `<div class="item"><strong>${i.tipo}</strong> <small>(${i.data})</small><p>${i.texto}</p></div>`
+        ).join("");
+        return dados;
+      } catch {
+        return [];
+      }
+    }
+
+    async function salvarNoGitHub() {
+      const token = localStorage.getItem("gh_token");
+      const texto = document.getElementById("texto").value.trim();
+      const tipo = document.getElementById("tipo").value;
+
+      if (!token) return alert("Salve o token neste celular primeiro.");
+      if (!texto) return alert("Digite ou dite algum texto.");
+
+      document.getElementById("status").innerText = "Enviando para o GitHub...";
+      const url = `https://api.github.com/repos/${USUARIO}/${REPO}/contents/${ARQUIVO}`;
+
+      try {
+        const getRes = await fetch(url, {
+          headers: { Authorization: `token ${token}` }
+        });
+        const getData = await getRes.json();
+        const conteudoAtual = JSON.parse(decodeURIComponent(escape(atob(getData.content))));
+
+        conteudoAtual.push({
+          tipo,
+          texto,
+          data: new Date().toLocaleDateString("pt-BR")
+        });
+
+        const novoConteudo = btoa(unescape(encodeURIComponent(JSON.stringify(conteudoAtual, null, 2))));
+        const putRes = await fetch(url, {
+          method: "PUT",
+          headers: {
+            Authorization: `token ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `Novo ${tipo} adicionado pelo celular`,
+            content: novoConteudo,
+            sha: getData.sha
+          })
+        });
+
+        if (putRes.ok) {
+          document.getElementById("texto").value = "";
+          document.getElementById("status").innerText = "Salvo! O Netlify vai atualizar em alguns segundos.";
+          carregarLista();
+        } else {
+          document.getElementById("status").innerText = "Erro ao salvar. Verifique o token, USUARIO/REPO e permissões.";
+        }
+      } catch (err) {
+        document.getElementById("status").innerText = "Falha de conexão ao atualizar.";
+      }
+    }
+
+    aplicarEstadoAuth();
+  </script>
+</body>
+</html>
